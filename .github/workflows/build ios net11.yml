@@ -19,6 +19,7 @@ permissions:
 env:
   DOTNET_VERSION: "11.0.x"
   IOS_WORKLOAD_VERSION: "11.0.100.1"
+  XCODE_VERSION: "27.2"
 
 jobs:
   build-ios:
@@ -33,7 +34,7 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-
+          
       - name: Switch repo to .NET 11
         run: |
           cat > global.json <<'EOF'
@@ -49,9 +50,14 @@ jobs:
           grep -n "TargetFramework" osu.iOS/osu.iOS.csproj
           dotnet --version
 
-      - name: Select Xcode
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          XCODE_APP=$(ls -d /Applications/Xcode_${XCODE_VERSION}*.app 2>/dev/null | head -1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not on this runner. Installed:"
+            ls -d /Applications/Xcode*
+            exit 1
+          fi
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
