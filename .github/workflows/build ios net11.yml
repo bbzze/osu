@@ -34,7 +34,8 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          
+
+      # The repo is pinned to .NET 10, so point it at .NET 11 for this run only.
       - name: Switch repo to .NET 11
         run: |
           cat > global.json <<'EOF'
@@ -50,6 +51,7 @@ jobs:
           grep -n "TargetFramework" osu.iOS/osu.iOS.csproj
           dotnet --version
 
+      # The workload only accepts the exact Xcode it was built for.
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: |
           XCODE_APP=$(ls -d /Applications/Xcode_${XCODE_VERSION}*.app 2>/dev/null | head -1 || true)
@@ -65,7 +67,15 @@ jobs:
         run: dotnet workload install ios --version ${{ env.IOS_WORKLOAD_VERSION }}
 
       - name: Build
-        run: dotnet build osu.iOS/osu.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false
+        run: dotnet build osu.iOS/osu.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false -p:DebugType=none -p:DebugSymbols=false -bl:build.binlog
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-build-binlog
+          path: build.binlog
+          if-no-files-found: ignore
 
       - name: Package unsigned IPA
         run: |
