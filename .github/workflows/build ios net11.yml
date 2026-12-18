@@ -66,8 +66,15 @@ jobs:
       - name: Install iOS workload
         run: dotnet workload install ios --version ${{ env.IOS_WORKLOAD_VERSION }}
 
+      - name: Restore
+        run: dotnet restore osu.iOS/osu.iOS.csproj -r ios-arm64
+
+      # osu.Framework.iOS hollows out these Windows-only libraries, which makes their debug files stale.
+      - name: Remove stale debug files
+        run: find "$HOME/.nuget/packages" \( -ipath '*/vortice.*' -o -ipath '*/sharpgen.*' \) -name '*.pdb' -delete -print
+
       - name: Build
-        run: dotnet build osu.iOS/osu.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false -p:DebugType=none -p:DebugSymbols=false -bl:build.binlog
+        run: dotnet build osu.iOS/osu.iOS.csproj -c Release -r ios-arm64 --no-restore -p:EnableCodeSigning=false -bl:build.binlog
 
       - name: Upload build log
         if: always()
